@@ -1,0 +1,217 @@
+{
+  "policy_version": "1.0.0",
+  "environment": "production",
+  "role_hierarchy": {
+    "super_admin": ["admin", "finance_director", "auditor", "manager", "editor", "viewer"],
+    "admin": ["manager", "editor", "viewer"],
+    "finance_director": ["manager", "viewer"],
+    "auditor": ["viewer"],
+    "manager": ["editor", "viewer"],
+    "editor": ["viewer"],
+    "viewer": ["guest"],
+    "guest": []
+  },
+  "role_scopes": {
+    "super_admin": ["read:all", "write:all", "admin:all", "read:users", "read:orders", "write:orders", "read:billing", "approve:refund", "read:audit"],
+    "admin": ["read:users", "read:orders", "write:orders", "read:audit", "manage:users"],
+    "finance_director": ["read:orders", "read:billing", "approve:refund"],
+    "auditor": ["read:users", "read:orders", "read:audit"],
+    "manager": ["read:users", "read:orders", "write:orders"],
+    "editor": ["read:users", "read:orders", "write:orders"],
+    "viewer": ["read:users", "read:orders"],
+    "guest": ["read:public"]
+  },
+  "revoked_jtis": [
+    "jti-revoked-001",
+    "jti-compromised-999"
+  ],
+  "suspended_users": [
+    "user-suspended-01"
+  ],
+  "api_keys": {
+    "ak-service-orders-prod": {
+      "id": "svc-orders",
+      "tenant_id": "tenant-a",
+      "roles": ["manager"],
+      "clearance": 2,
+      "active": true,
+      "allowed_cidrs": ["127.0.0.1/32", "10.0.0.0/8", "192.168.0.0/16"],
+      "allowed_operations": ["GetOrders", "GetOrderById", "PublicHealth"],
+      "expires_at": 1893456000
+    },
+    "ak-readonly-partner": {
+      "id": "svc-partner",
+      "tenant_id": "tenant-b",
+      "roles": ["viewer"],
+      "clearance": 1,
+      "active": true,
+      "allowed_cidrs": ["127.0.0.1/32", "10.0.0.0/8"],
+      "allowed_operations": ["GetOrders", "PublicCatalog"],
+      "expires_at": 1893456000
+    },
+    "ak-expired-key": {
+      "id": "svc-old",
+      "tenant_id": "tenant-a",
+      "roles": ["viewer"],
+      "clearance": 1,
+      "active": true,
+      "allowed_cidrs": ["0.0.0.0/0"],
+      "allowed_operations": ["GetOrders"],
+      "expires_at": 1600000000
+    },
+    "ak-revoked-key": {
+      "id": "svc-revoked",
+      "tenant_id": "tenant-a",
+      "roles": ["admin"],
+      "clearance": 3,
+      "active": false,
+      "allowed_cidrs": ["0.0.0.0/0"],
+      "allowed_operations": ["*"],
+      "expires_at": 1893456000
+    }
+  },
+  "mtls_services": {
+    "CN=billing-worker.internal,O=Acme": {
+      "id": "mtls-billing-worker",
+      "tenant_id": "tenant-internal",
+      "roles": ["finance_director", "manager"],
+      "clearance": 4,
+      "allowed_subgraphs": ["orders", "users", "admin"]
+    },
+    "CN=readonly-cron.internal,O=Acme": {
+      "id": "mtls-cron",
+      "tenant_id": "tenant-a",
+      "roles": ["viewer"],
+      "clearance": 1,
+      "allowed_subgraphs": ["orders"]
+    }
+  },
+  "allowed_admin_cidrs": [
+    "127.0.0.1/32",
+    "10.0.0.0/8",
+    "172.16.0.0/12"
+  ],
+  "blocked_countries": [
+    "XX",
+    "ZZ"
+  ],
+  "persisted_op_allowlist": {
+    "enabled": false,
+    "hashes": []
+  },
+  "public_root_fields": [
+    "publicCatalog",
+    "systemVersion"
+  ],
+  "field_rules": {
+    "Query.publicCatalog": {
+      "public": true
+    },
+    "Query.systemVersion": {
+      "public": true
+    },
+    "Query.user": {
+      "roles": ["viewer", "editor", "manager", "auditor", "admin", "super_admin"],
+      "tenant_scoped": true,
+      "min_clearance": 1
+    },
+    "Query.users": {
+      "roles": ["manager", "auditor", "admin", "super_admin"],
+      "tenant_scoped": true,
+      "min_clearance": 2
+    },
+    "Query.order": {
+      "roles": ["viewer", "editor", "manager", "finance_director", "auditor", "admin", "super_admin"],
+      "tenant_scoped": true,
+      "min_clearance": 1
+    },
+    "Query.orders": {
+      "roles": ["viewer", "editor", "manager", "finance_director", "auditor", "admin", "super_admin"],
+      "tenant_scoped": true,
+      "min_clearance": 1
+    },
+    "Query.adminAuditLogs": {
+      "roles": ["auditor", "admin", "super_admin"],
+      "require_admin_cidr": true,
+      "min_clearance": 3,
+      "audit_level": "HIGH"
+    },
+    "Query.internalMetrics": {
+      "roles": ["admin", "super_admin"],
+      "require_admin_cidr": true,
+      "require_mfa": true,
+      "min_clearance": 4
+    },
+    "Mutation.createOrder": {
+      "roles": ["editor", "manager", "admin", "super_admin"],
+      "tenant_scoped": true,
+      "min_clearance": 2
+    },
+    "Mutation.deleteOrder": {
+      "roles": ["admin", "super_admin"],
+      "tenant_scoped": true,
+      "require_mfa": true,
+      "business_hours_only": true,
+      "min_clearance": 3,
+      "audit_level": "CRITICAL"
+    },
+    "Mutation.refundOrder": {
+      "roles": ["manager", "finance_director", "super_admin"],
+      "tenant_scoped": true,
+      "min_clearance": 2,
+      "high_value_threshold": 10000,
+      "audit_level": "HIGH"
+    },
+    "Mutation.updateTenantConfig": {
+      "roles": ["admin", "super_admin"],
+      "require_mfa": true,
+      "require_admin_cidr": true,
+      "min_clearance": 3,
+      "audit_level": "CRITICAL"
+    },
+    "User.ssn": {
+      "roles": ["admin", "super_admin", "auditor"],
+      "require_mfa": true,
+      "min_clearance": 4,
+      "audit_level": "HIGH"
+    },
+    "User.email": {
+      "roles": ["viewer", "editor", "manager", "auditor", "admin", "super_admin"],
+      "min_clearance": 1
+    },
+    "Order.paymentCardLast4": {
+      "roles": ["finance_director", "admin", "super_admin"],
+      "min_clearance": 3,
+      "audit_level": "HIGH"
+    }
+  },
+  "self_only_fields": {
+    "User.ssn": {
+      "strategy": "null",
+      "override_roles": ["admin", "super_admin", "auditor"],
+      "require_mfa_for_override": true
+    },
+    "User.phone": {
+      "strategy": "null",
+      "override_roles": ["admin", "super_admin"],
+      "require_mfa_for_override": false
+    },
+    "User.email": {
+      "strategy": "mask",
+      "override_roles": ["admin", "super_admin", "auditor"],
+      "require_mfa_for_override": false
+    }
+  },
+  "masked_fields": {
+    "Order.secretNote": {
+      "strategy": "null",
+      "allowed_roles": ["finance_director", "admin", "super_admin"]
+    }
+  },
+  "limits": {
+    "max_complexity_depth": 10,
+    "max_total_fields": 80,
+    "max_root_fields": 10,
+    "max_subgraph_fetches": 12
+  }
+}

@@ -1,0 +1,66 @@
+version: '1'
+
+listen_addr: "127.0.0.1:3002"
+graphql_path: "/graphql"
+playground_enabled: false
+introspection_enabled: true
+
+telemetry:
+  metrics:
+    prometheus:
+      enabled: true
+      listen_addr: "127.0.0.1:8088"
+      path: "/metrics"
+
+headers:
+  all:
+    request:
+      - op: propagate
+        named: "X-Auth-User"
+      - op: propagate
+        named: "X-Auth-Tenant"
+      - op: propagate
+        named: "X-Auth-Roles"
+      - op: propagate
+        named: "X-Auth-Type"
+      - op: propagate
+        named: "X-Auth-Scopes"
+      - op: propagate
+        named: "X-OPA-Decision-ID"
+      - op: propagate
+        named: "X-OPA-Policy-Version"
+      - op: propagate
+        named: "X-OPA-Signature"
+
+security:
+  complexity_limits:
+    mode: "measure"
+
+modules:
+  opaAuth:
+    enabled: true
+    mode: "embedded"          # "embedded" or "remote"
+    fail_mode: "closed"       # "closed" (recommended) or "open"
+    policy_path: "./policies"
+    data_path: "./policies/data.json"
+    query: "data.cosmo.authz.decision"
+    eval_timeout: "100ms"
+    reload_interval: "2s"
+    jwt_secret: "${OPA_JWT_SECRET}"   # 运行时通过环境变量注入，勿提交真实密钥
+    expected_issuer: "cosmo-poc-idp"
+    expected_audience: "cosmo-graphql"
+    hmac_secret: "${OPA_HMAC_SECRET}"   # 运行时通过环境变量注入，勿提交真实密钥
+    trust_proxy_mtls: true
+    trust_forwarded_for: true
+    enforce_pre_origin: true
+    cache_enabled: true
+    cache_ttl: "15s"
+    cache_max_entries: 4096
+    audit_log_decisions: true
+    dry_run: false
+    circuit_breaker_threshold: 5
+    circuit_breaker_cooldown: "10s"
+    bypass_paths:
+      - "/health/live"
+      - "/health/ready"
+      - "/metrics"
